@@ -164,6 +164,20 @@ export function SettingsView({ settings, prefs, onSave }: Props) {
               <option value="contrast">High contrast</option>
             </select>
           </label>
+          <label className="field">
+            <span>Accent color</span>
+            <select
+              className="select-input"
+              value={p.accentColor || "teal"}
+              onChange={(e) => setP({ ...p, accentColor: e.target.value as "teal" | "purple" | "orange" | "pink" | "blue" })}
+            >
+              <option value="teal">Teal</option>
+              <option value="purple">Purple</option>
+              <option value="orange">Orange</option>
+              <option value="pink">Pink</option>
+              <option value="blue">Blue</option>
+            </select>
+          </label>
           <Toggle
             label="Reduce motion"
             checked={p.reducedMotion}

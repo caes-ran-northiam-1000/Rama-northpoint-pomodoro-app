@@ -2,17 +2,20 @@
 // No audio files are shipped: rain and forest are filtered noise, and the
 // warm pad is a slowly drifting chord.
 
-export type AmbientKind = "off" | "rain" | "forest" | "pad";
+export type AmbientKind = "off" | "rain" | "forest" | "pad" | "cafe" | "white" | "brown";
 
 export const AMBIENT_OPTIONS: Array<{ id: Exclude<AmbientKind, "off">; label: string; blurb: string }> = [
   { id: "rain", label: "Rain", blurb: "Soft, low rainfall built from brown noise" },
   { id: "forest", label: "Forest", blurb: "Airy canopy hush built from pink noise" },
   { id: "pad", label: "Warm pad", blurb: "Slow, drifting chords for deep work" },
+  { id: "cafe", label: "Cafe", blurb: "Muffled cafe ambience with gentle crowd noise" },
+  { id: "white", label: "White noise", blurb: "Flat frequency noise for blocking distractions" },
+  { id: "brown", label: "Brown noise", blurb: "Deep, low-frequency rumble for relaxation" },
 ];
 
 const PREVIEW_MS = 8000;
 
-function makeNoise(ctx: AudioContext, kind: "brown" | "pink"): AudioBuffer {
+function makeNoise(ctx: AudioContext, kind: "brown" | "pink" | "white"): AudioBuffer {
   const seconds = 8;
   const length = Math.floor(ctx.sampleRate * seconds);
   const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
@@ -27,6 +30,8 @@ function makeNoise(ctx: AudioContext, kind: "brown" | "pink"): AudioBuffer {
       if (kind === "brown") {
         brown = (brown + 0.02 * white) / 1.02;
         data[i] = brown * 3.5;
+      } else if (kind === "white") {
+        data[i] = white * 0.5;
       } else {
         // Paul Kellet's pink-noise approximation.
         b0 = 0.99886 * b0 + white * 0.0555179;
@@ -118,16 +123,45 @@ class AmbientPlayer {
   }
 
   private build(ctx: AudioContext, out: GainNode): void {
-    if (this.kind === "rain" || this.kind === "forest") {
+    if (this.kind === "rain" || this.kind === "forest" || this.kind === "white" || this.kind === "brown") {
+      const noiseType = this.kind === "rain" || this.kind === "brown" ? "brown" : this.kind === "forest" ? "pink" : "white";
       const source = ctx.createBufferSource();
-      source.buffer = makeNoise(ctx, this.kind === "rain" ? "brown" : "pink");
+      source.buffer = makeNoise(ctx, noiseType);
       source.loop = true;
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.value = this.kind === "rain" ? 1400 : 3200;
+      filter.frequency.value = this.kind === "rain" ? 1400 : this.kind === "forest" ? 3200 : this.kind === "white" ? 4000 : 800;
       source.connect(filter).connect(out);
       source.start();
       this.sources.push(source);
+    } else if (this.kind === "cafe") {
+      // Cafe: filtered pink noise with occasional "voice-like" formants
+      const baseNoise = ctx.createBufferSource();
+      baseNoise.buffer = makeNoise(ctx, "pink");
+      baseNoise.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 1200;
+      filter.Q.value = 1.5;
+      baseNoise.connect(filter).connect(out);
+      baseNoise.start();
+      this.sources.push(baseNoise);
+
+      // Add occasional formant sweeps to simulate voices
+      const formant = ctx.createOscillator();
+      formant.type = "sine";
+      formant.frequency.value = 800;
+      const formantGain = ctx.createGain();
+      formantGain.gain.value = 0.08;
+      const formantLfo = ctx.createOscillator();
+      formantLfo.frequency.value = 0.3;
+      const formantLfoGain = ctx.createGain();
+      formantLfoGain.gain.value = 400;
+      formantLfo.connect(formantLfoGain).connect(formant.frequency);
+      formant.connect(formantGain).connect(out);
+      formant.start();
+      formantLfo.start();
+      this.sources.push(formant, formantLfo);
     } else {
       // Warm pad: C3, E3, G3, B3 triangles, gently detuned and filter-swept.
       const filter = ctx.createBiquadFilter();

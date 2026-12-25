@@ -12,7 +12,8 @@ use crate::timer::Settings;
 const MAX_SESSIONS: usize = 20_000;
 
 const THEMES: [&str; 3] = ["night", "light", "contrast"];
-const AMBIENTS: [&str; 4] = ["off", "rain", "forest", "pad"];
+const AMBIENTS: [&str; 7] = ["off", "rain", "forest", "pad", "cafe", "white", "brown"];
+const ACCENTS: [&str; 5] = ["teal", "purple", "orange", "pink", "blue"];
 
 /// Aggregated focus for one local calendar day.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -32,6 +33,16 @@ pub struct Session {
     pub task: String,
     pub minutes: u32,
     pub finished_at: String,
+}
+
+/// A task that can be selected for focus sessions.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Task {
+    pub id: String,
+    pub title: String,
+    pub created_at: String,
+    pub completed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,7 +66,9 @@ pub struct Preferences {
     /// "night", "light" or "contrast".
     pub theme: String,
     pub reduced_motion: bool,
-    /// "off", "rain", "forest" or "pad".
+    /// "teal", "purple", "orange", "pink" or "blue".
+    pub accent_color: String,
+    /// "off", "rain", "forest", "pad", "cafe", "white" or "brown".
     pub ambient_sound: String,
     /// 0.0 to 1.0.
     pub ambient_volume: f32,
@@ -72,6 +85,7 @@ impl Default for Preferences {
             daily_goal: 4,
             theme: "night".to_string(),
             reduced_motion: false,
+            accent_color: "teal".to_string(),
             ambient_sound: "off".to_string(),
             ambient_volume: 0.5,
             ambient_during_breaks: false,
@@ -87,6 +101,9 @@ impl Preferences {
         if !THEMES.contains(&self.theme.as_str()) {
             self.theme = "night".to_string();
         }
+        if !ACCENTS.contains(&self.accent_color.as_str()) {
+            self.accent_color = "teal".to_string();
+        }
         if !AMBIENTS.contains(&self.ambient_sound.as_str()) {
             self.ambient_sound = "off".to_string();
         }
@@ -100,6 +117,7 @@ pub struct Persisted {
     pub settings: Settings,
     pub prefs: Preferences,
     pub sessions: Vec<Session>,
+    pub tasks: Vec<Task>,
     /// Daily totals saved by version 1.0, kept so history is not lost on upgrade.
     #[serde(rename = "stats")]
     pub legacy_days: Vec<DayStat>,
@@ -111,6 +129,7 @@ impl Default for Persisted {
             settings: Settings::default(),
             prefs: Preferences::default(),
             sessions: Vec::new(),
+            tasks: Vec::new(),
             legacy_days: Vec::new(),
         }
     }
@@ -262,6 +281,45 @@ impl Persisted {
             other => Err(format!("unsupported export format: {other}")),
         }
     }
+
+    pub fn add_task(&mut self, title: String) -> Task {
+        let id = uuid::Uuid::new_v4().to_string();
+        let task = Task {
+            id: id.clone(),
+            title: title.trim().to_string(),
+            created_at: Local::now().to_rfc3339(),
+            completed: false,
+        };
+        self.tasks.push(task.clone());
+        task
+    }
+
+    pub fn update_task(&mut self, id: String, title: String) -> Option<Task> {
+        if let Some(task) = self.tasks.iter_mut().find(|t| t.id == id) {
+            task.title = title.trim().to_string();
+            Some(task.clone())
+        } else {
+            None
+        }
+    }
+
+    pub fn delete_task(&mut self, id: String) -> bool {
+        if let Some(pos) = self.tasks.iter().position(|t| t.id == id) {
+            self.tasks.remove(pos);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn toggle_task(&mut self, id: String) -> Option<Task> {
+        if let Some(task) = self.tasks.iter_mut().find(|t| t.id == id) {
+            task.completed = !task.completed;
+            Some(task.clone())
+        } else {
+            None
+        }
+    }
 }
 
 #[cfg(test)]
@@ -291,6 +349,7 @@ mod tests {
         let p = Preferences {
             daily_goal: 0,
             theme: "neon".into(),
+            accent_color: "yellow".into(),
             ambient_sound: "thunder".into(),
             ambient_volume: 3.0,
             ..Preferences::default()
@@ -298,6 +357,7 @@ mod tests {
         .sanitized();
         assert_eq!(p.daily_goal, 1);
         assert_eq!(p.theme, "night");
+        assert_eq!(p.accent_color, "teal");
         assert_eq!(p.ambient_sound, "off");
         assert_eq!(p.ambient_volume, 1.0);
     }

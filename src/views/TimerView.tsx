@@ -21,9 +21,10 @@ interface Props {
   onSkip: () => void;
   onTask: (task: string) => void;
   onFocusMode: () => void;
+  onOpenTasks?: () => void;
 }
 
-export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode }: Props) {
+export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode, onOpenTasks }: Props) {
   const { timer, prefs, today } = data;
   const [task, setTaskDraft] = useState(data.task);
   useEffect(() => setTaskDraft(data.task), [data.task]);
@@ -101,6 +102,11 @@ export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode
         <button className="btn ghost" onClick={onFocusMode}>
           Enter focus mode
         </button>
+        {onOpenTasks && (
+          <button className="btn ghost" onClick={onOpenTasks}>
+            Manage tasks
+          </button>
+        )}
         <span className="small muted">Space starts or pauses</span>
       </div>
     </main>

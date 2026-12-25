@@ -14,7 +14,7 @@ use tauri::{App, AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
 
-use storage::{DayStat, Persisted, Preferences, TaskTotal};
+use storage::{DayStat, Persisted, Preferences, Task, TaskTotal};
 use timer::{Engine, Phase, Settings, Snapshot, Status, Transition};
 
 const STORE_FILE: &str = "rama-northpoint-pomodoro.json";
@@ -42,6 +42,7 @@ pub struct FullState {
     pub heatmap: Vec<DayStat>,
     pub streak: u32,
     pub task_totals: Vec<TaskTotal>,
+    pub tasks: Vec<Task>,
 }
 
 fn full_state(state: &AppState) -> FullState {
@@ -58,6 +59,7 @@ fn full_state(state: &AppState) -> FullState {
         heatmap: store.heatmap(),
         streak: store.streak(store.prefs.daily_goal),
         task_totals: store.task_totals(30, 8),
+        tasks: store.tasks.clone(),
     }
 }
 
@@ -261,6 +263,36 @@ fn export_data(state: State<AppState>, format: String) -> Result<String, String>
     Ok(file.display().to_string())
 }
 
+#[tauri::command]
+fn add_task(state: State<AppState>, title: String) -> Result<Task, String> {
+    let task = state.store.lock().unwrap().add_task(title);
+    state.store.lock().unwrap().save(&state.path).map_err(|e| e.to_string())?;
+    Ok(task)
+}
+
+#[tauri::command]
+fn update_task(state: State<AppState>, id: String, title: String) -> Result<Task, String> {
+    let task = state.store.lock().unwrap().update_task(id, title).ok_or("Task not found")?;
+    state.store.lock().unwrap().save(&state.path).map_err(|e| e.to_string())?;
+    Ok(task)
+}
+
+#[tauri::command]
+fn delete_task(state: State<AppState>, id: String) -> Result<bool, String> {
+    let deleted = state.store.lock().unwrap().delete_task(id);
+    if deleted {
+        state.store.lock().unwrap().save(&state.path).map_err(|e| e.to_string())?;
+    }
+    Ok(deleted)
+}
+
+#[tauri::command]
+fn toggle_task(state: State<AppState>, id: String) -> Result<Task, String> {
+    let task = state.store.lock().unwrap().toggle_task(id).ok_or("Task not found")?;
+    state.store.lock().unwrap().save(&state.path).map_err(|e| e.to_string())?;
+    Ok(task)
+}
+
 // -------------------------------------------------------------- background
 
 fn format_tooltip(snap: &Snapshot) -> String {
@@ -397,7 +429,11 @@ pub fn run() {
             skip_phase,
             set_task,
             update_settings,
-            export_data
+            export_data,
+            add_task,
+            update_task,
+            delete_task,
+            toggle_task
         ])
         .run(tauri::generate_context!())
         .expect("error while running Rama Northpoint Pomodoro");

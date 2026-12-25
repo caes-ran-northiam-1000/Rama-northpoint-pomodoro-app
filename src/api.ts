@@ -23,7 +23,8 @@ export interface Preferences {
   dailyGoal: number;
   theme: "night" | "light" | "contrast";
   reducedMotion: boolean;
-  ambientSound: "off" | "rain" | "forest" | "pad";
+  accentColor?: "teal" | "purple" | "orange" | "pink" | "blue";
+  ambientSound: "off" | "rain" | "forest" | "pad" | "cafe" | "white" | "brown";
   ambientVolume: number;
   ambientDuringBreaks: boolean;
 }
@@ -48,6 +49,13 @@ export interface TaskTotal {
   minutes: number;
 }
 
+export interface Task {
+  id: string;
+  title: string;
+  createdAt: string;
+  completed: boolean;
+}
+
 export interface FullState {
   timer: Snapshot;
   settings: Settings;
@@ -58,6 +66,7 @@ export interface FullState {
   heatmap: DayStat[];
   streak: number;
   taskTotals: TaskTotal[];
+  tasks: Task[];
 }
 
 export interface Transition {
@@ -78,6 +87,10 @@ export const api = {
   updateSettings: (settings: Settings, prefs: Preferences) =>
     invoke<FullState>("update_settings", { settings, prefs }),
   exportData: (format: "csv" | "json") => invoke<string>("export_data", { format }),
+  addTask: (title: string) => invoke<Task>("add_task", { title }),
+  updateTask: (id: string, title: string) => invoke<Task>("update_task", { id, title }),
+  deleteTask: (id: string) => invoke<boolean>("delete_task", { id }),
+  toggleTask: (id: string) => invoke<Task>("toggle_task", { id }),
 };
 
 export const onTick = (cb: (snap: Snapshot) => void): Promise<UnlistenFn> =>

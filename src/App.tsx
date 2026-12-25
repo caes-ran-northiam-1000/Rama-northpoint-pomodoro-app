@@ -15,11 +15,13 @@ import { TimerView } from "./views/TimerView";
 import { StatsView } from "./views/StatsView";
 import { SoundsView } from "./views/SoundsView";
 import { SettingsView } from "./views/SettingsView";
+import { TasksView } from "./views/TasksView";
 
-type View = "timer" | "stats" | "sounds" | "settings";
+type View = "timer" | "stats" | "sounds" | "settings" | "tasks";
 
 const VIEWS: Array<{ id: View; label: string }> = [
   { id: "timer", label: "Timer" },
+  { id: "tasks", label: "Tasks" },
   { id: "stats", label: "Stats" },
   { id: "sounds", label: "Sounds" },
   { id: "settings", label: "Settings" },
@@ -91,15 +93,17 @@ export default function App() {
     ambient.setActive(audible);
   }, [timerStatus, timerPhase, ambientSound, ambientVolume, ambientDuringBreaks]);
 
-  // Theme and motion preferences are applied to the document root.
+  // Theme, accent color, and motion preferences are applied to the document root.
   const theme = data?.prefs.theme;
+  const accentColor = data?.prefs.accentColor;
   const reducedMotion = data?.prefs.reducedMotion;
   useEffect(() => {
     if (!theme) return;
     const root = document.documentElement;
     root.dataset.theme = theme;
+    root.dataset.accent = accentColor;
     root.dataset.motion = reducedMotion ? "reduced" : "full";
-  }, [theme, reducedMotion]);
+  }, [theme, accentColor, reducedMotion]);
 
   const patchTimer = (snap: Snapshot) =>
     setData((prev) => (prev ? { ...prev, timer: snap } : prev));
@@ -229,7 +233,11 @@ export default function App() {
           onSkip={skip}
           onTask={setTask}
           onFocusMode={() => setFocusMode(true)}
+          onOpenTasks={() => setView("tasks")}
         />
+      )}
+      {view === "tasks" && (
+        <TasksView data={data} onSelectTask={setTask} onRefresh={refresh} />
       )}
       {view === "stats" && <StatsView data={data} onExport={exportData} />}
       {view === "sounds" && (
