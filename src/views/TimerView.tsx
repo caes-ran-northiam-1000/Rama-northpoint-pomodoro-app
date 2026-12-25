@@ -33,8 +33,19 @@ export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode
   const running = timer.status === "running";
   const elapsed = timer.totalSecs - timer.remainingSecs;
   const progress = timer.totalSecs > 0 ? elapsed / timer.totalSecs : 0;
-  const mm = String(Math.floor(timer.remainingSecs / 60)).padStart(2, "0");
-  const ss = String(timer.remainingSecs % 60).padStart(2, "0");
+  
+  // Format time as HH:MM:SS for sessions over 1 hour, otherwise MM:SS
+  const hours = Math.floor(timer.remainingSecs / 3600);
+  const minutes = Math.floor((timer.remainingSecs % 3600) / 60);
+  const seconds = timer.remainingSecs % 60;
+  
+  let timeDisplay: string;
+  if (hours > 0) {
+    timeDisplay = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  } else {
+    timeDisplay = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  
   const goalPct = Math.min(100, (today.sessions / prefs.dailyGoal) * 100);
 
   const durationPresets = [
@@ -45,7 +56,9 @@ export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode
   ];
 
   const setWorkDuration = (minutes: number) => {
-    onTask(data.settings.workMinutes === minutes ? data.task : data.task);
+    if (data.settings.workMinutes !== minutes) {
+      onUpdateSettings?.({ workMinutes: minutes });
+    }
   };
 
   return (
@@ -80,7 +93,7 @@ export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode
 
       <TimerRing progress={progress}>
         <div className="time">
-          {mm}:{ss}
+          {timeDisplay}
         </div>
         <div className="status">
           {timer.status === "idle" ? "Ready" : running ? "In progress" : "Paused"}
