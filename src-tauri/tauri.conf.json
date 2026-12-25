@@ -5,7 +5,7 @@
   "identifier": "com.ramapomodoroapp.rama",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "devUrl": "http://localhost:1420",
+    "devUrl": "http://localhost:3003",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
   },
@@ -28,9 +28,7 @@
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
     }
   },
-  "plugins": {
-    "notification": "all"
-  },
+
   "bundle": {
     "active": true,
     "targets": "all",
