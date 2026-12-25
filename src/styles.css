@@ -1,20 +1,62 @@
-:root {
+/* ------------------------------------------------------------ themes */
+
+:root,
+:root[data-theme="night"] {
   --bg: #0b1220;
   --bg-2: #111a2e;
   --surface: rgba(255, 255, 255, 0.04);
-  --border: rgba(255, 255, 255, 0.08);
+  --surface-strong: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.09);
   --text: #e6ecf7;
-  --muted: #8a97b0;
-  --accent: #5eead4;       /* focus: northpoint teal */
-  --accent-2: #2dd4bf;
-  --break: #7dd3fc;        /* short break: sky */
-  --long: #a5b4fc;         /* long break: indigo */
+  --muted: #8f9bb3;
+  --input-bg: rgba(0, 0, 0, 0.28);
+  --accent: #5eead4;
+  --break: #7dd3fc;
+  --long: #a5b4fc;
   --danger: #fb7185;
-  --radius: 18px;
+  --on-accent: #04121a;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f4f7fb;
+  --bg-2: #e9eef7;
+  --surface: rgba(15, 23, 42, 0.04);
+  --surface-strong: rgba(15, 23, 42, 0.08);
+  --border: rgba(15, 23, 42, 0.12);
+  --text: #0f172a;
+  --muted: #5b6780;
+  --input-bg: #ffffff;
+  --accent: #0d9488;
+  --break: #0284c7;
+  --long: #4f46e5;
+  --danger: #be123c;
+  --on-accent: #ffffff;
+  color-scheme: light;
+}
+
+:root[data-theme="contrast"] {
+  --bg: #000000;
+  --bg-2: #000000;
+  --surface: #000000;
+  --surface-strong: #1a1a1a;
+  --border: #ffffff;
+  --text: #ffffff;
+  --muted: #d4d4d4;
+  --input-bg: #000000;
+  --accent: #ffff00;
+  --break: #00e5ff;
+  --long: #ff9eff;
+  --danger: #ff6b6b;
+  --on-accent: #000000;
+  color-scheme: dark;
+}
+
+:root {
+  --radius: 16px;
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   color: var(--text);
   background: var(--bg);
-  color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
@@ -35,9 +77,19 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   user-select: auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* ------------------------------------------------------------ screen */
@@ -47,9 +99,9 @@ input {
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 18px 22px 22px;
+  padding: 16px 20px 20px;
   background:
-    radial-gradient(900px 500px at 50% -10%, color-mix(in srgb, var(--phase) 22%, transparent), transparent 70%),
+    radial-gradient(900px 500px at 50% -10%, color-mix(in srgb, var(--phase) 20%, transparent), transparent 70%),
     linear-gradient(180deg, var(--bg-2), var(--bg));
   transition: background 0.8s ease;
 }
@@ -79,13 +131,23 @@ input {
   font-size: 12px;
 }
 
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.align-start {
+  align-self: flex-start;
+  margin: 0;
+}
+
 /* ------------------------------------------------------------ topbar */
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .brand {
@@ -95,7 +157,6 @@ input {
   font-weight: 600;
   letter-spacing: 0.02em;
   font-size: 14px;
-  color: var(--text);
 }
 
 .brand-mark {
@@ -110,8 +171,8 @@ input {
 
 .tabs {
   display: flex;
-  gap: 4px;
-  padding: 4px;
+  gap: 2px;
+  padding: 3px;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -121,7 +182,7 @@ input {
   border: 0;
   background: transparent;
   color: var(--muted);
-  padding: 6px 12px;
+  padding: 6px 11px;
   border-radius: 999px;
   cursor: pointer;
   font-size: 12px;
@@ -133,7 +194,7 @@ input {
 }
 
 .tab.active {
-  background: color-mix(in srgb, var(--phase) 18%, transparent);
+  background: color-mix(in srgb, var(--phase) 20%, transparent);
   color: var(--text);
 }
 
@@ -144,10 +205,9 @@ input {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 18px;
+  gap: 16px;
   overflow-y: auto;
-  padding-bottom: 8px;
+  padding: 6px 4px 12px;
 }
 
 .panel-title {
@@ -158,7 +218,7 @@ input {
 }
 
 .phase-label {
-  font-size: 13px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.22em;
   color: var(--phase);
@@ -173,7 +233,52 @@ input {
   min-height: 1.2em;
 }
 
-/* ------------------------------------------------------------ ring */
+.card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.card-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------ timer */
+
+.task-input {
+  width: 100%;
+  max-width: 340px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  text-align: center;
+  font-size: 14px;
+  user-select: text;
+}
+
+.task-input::placeholder {
+  color: var(--muted);
+}
+
+.task-input:focus,
+.text-input:focus,
+.select-input:focus,
+.field input:focus {
+  outline: none;
+  border-color: var(--phase);
+}
 
 .ring {
   position: relative;
@@ -204,7 +309,7 @@ input {
 }
 
 .time {
-  font-size: 68px;
+  font-size: 64px;
   font-weight: 300;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -218,64 +323,13 @@ input {
   letter-spacing: 0.16em;
 }
 
-/* ------------------------------------------------------------ controls */
-
 .controls {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
-
-.btn {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  padding: 10px 18px;
-  border-radius: 999px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease, opacity 0.2s;
-}
-
-.btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.btn:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.btn.ghost {
-  background: transparent;
-  color: var(--muted);
-}
-
-.btn.primary {
-  background: var(--phase);
-  border-color: transparent;
-  color: #04121a;
-  font-weight: 600;
-  box-shadow: 0 8px 26px color-mix(in srgb, var(--phase) 35%, transparent);
-}
-
-.btn.primary:hover:not(:disabled) {
-  background: var(--phase);
-  filter: brightness(1.07);
-}
-
-.btn.big {
-  min-width: 128px;
-  padding: 13px 26px;
-  font-size: 16px;
-}
-
-/* ------------------------------------------------------------ sessions */
 
 .sessions {
   display: flex;
@@ -296,13 +350,182 @@ input {
   box-shadow: 0 0 10px color-mix(in srgb, var(--phase) 60%, transparent);
 }
 
-/* ------------------------------------------------------------ settings */
+.goal {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.goal-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+}
+
+.goal-track,
+.task-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  overflow: hidden;
+}
+
+.goal-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--phase);
+  transition: width 0.6s ease;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------ buttons */
+
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 10px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease, opacity 0.2s;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-strong);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn.ghost:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.btn.primary {
+  background: var(--phase);
+  border-color: transparent;
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--phase) 35%, transparent);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--phase);
+  filter: brightness(1.07);
+}
+
+.btn.big {
+  min-width: 128px;
+  padding: 13px 26px;
+  font-size: 16px;
+}
+
+/* ------------------------------------------------------------ focus mode */
+
+.focus-overlay {
+  --phase: var(--accent);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  overflow: hidden;
+  animation: fade-in 0.5s ease;
+}
+
+.focus-overlay.phase-shortBreak {
+  --phase: var(--break);
+}
+
+.focus-overlay.phase-longBreak {
+  --phase: var(--long);
+}
+
+.focus-aurora {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(40% 35% at 30% 30%, color-mix(in srgb, var(--phase) 35%, transparent), transparent 70%),
+    radial-gradient(35% 30% at 70% 65%, color-mix(in srgb, var(--phase) 22%, transparent), transparent 70%);
+  filter: blur(40px);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+
+.focus-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  text-align: center;
+}
+
+.focus-task {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text);
+  max-width: 360px;
+}
+
+.focus-time {
+  font-size: 112px;
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-shadow: 0 0 40px color-mix(in srgb, var(--phase) 45%, transparent);
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4%, 3%, 0) scale(1.08);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------ settings & forms */
 
 .settings {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .field,
@@ -311,12 +534,15 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  padding: 10px 12px;
+  border-radius: 12px;
   font-size: 14px;
-  color: var(--text);
+}
+
+.field.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
 }
 
 .toggle {
@@ -324,8 +550,12 @@ input {
   justify-content: flex-start;
 }
 
-.toggle input {
+.toggle input,
+.sound-volume input[type="range"] {
   accent-color: var(--phase);
+}
+
+.toggle input {
   width: 16px;
   height: 16px;
   margin: 0;
@@ -337,20 +567,29 @@ input {
   gap: 6px;
 }
 
-.field input {
-  width: 72px;
+.field input[type="number"],
+.text-input,
+.select-input {
   padding: 7px 10px;
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--input-bg);
   color: var(--text);
+  user-select: text;
+}
+
+.field input[type="number"] {
+  width: 72px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.field input:focus {
-  outline: none;
-  border-color: var(--phase);
+.text-input {
+  width: 100%;
+}
+
+.select-input {
+  min-width: 180px;
 }
 
 .unit {
@@ -363,57 +602,106 @@ input {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* ------------------------------------------------------------ sounds */
+
+.sound-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sound-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  min-height: 84px;
+  text-align: left;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.sound-card:hover {
+  background: var(--surface-strong);
+}
+
+.sound-card.selected {
+  border-color: var(--phase);
+  background: color-mix(in srgb, var(--phase) 14%, transparent);
+}
+
+.sound-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.sound-volume .field-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.sound-volume input[type="range"] {
+  width: 100%;
 }
 
 /* ------------------------------------------------------------ stats */
 
+.stats-panel {
+  align-items: stretch;
+}
+
 .stat-cards {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
 }
 
 .stat-card {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 16px;
+  padding: 14px;
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--border);
+  min-width: 0;
 }
 
 .stat-label {
-  font-size: 11px;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   color: var(--muted);
 }
 
 .stat-value {
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 300;
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
+  color: var(--phase);
 }
 
 .stat-sub {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--muted);
 }
 
 .chart {
-  width: 100%;
-  height: 220px;
+  height: 180px;
   display: flex;
   align-items: stretch;
-  gap: 10px;
-  padding: 16px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  gap: 8px;
 }
 
 .bar-col {
@@ -441,10 +729,10 @@ input {
 }
 
 .bar {
-  width: 70%;
+  width: 68%;
   min-height: 4px;
   border-radius: 8px 8px 4px 4px;
-  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 35%, transparent));
+  background: linear-gradient(180deg, var(--phase), color-mix(in srgb, var(--phase) 35%, transparent));
   transition: height 0.6s ease;
 }
 
@@ -453,12 +741,124 @@ input {
   color: var(--muted);
 }
 
-/* ------------------------------------------------------------ misc */
+.heatmap {
+  display: grid;
+  grid-template-rows: repeat(7, 12px);
+  grid-auto-flow: column;
+  grid-auto-columns: 12px;
+  gap: 3px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.hm-cell {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--surface-strong);
+}
+
+.hm-cell.pad {
+  background: transparent;
+}
+
+.hm-cell.level-1 {
+  background: color-mix(in srgb, var(--phase) 28%, transparent);
+}
+
+.hm-cell.level-2 {
+  background: color-mix(in srgb, var(--phase) 50%, transparent);
+}
+
+.hm-cell.level-3 {
+  background: color-mix(in srgb, var(--phase) 75%, transparent);
+}
+
+.hm-cell.level-4 {
+  background: var(--phase);
+}
+
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.heatmap-legend .hm-cell {
+  width: 10px;
+  height: 10px;
+}
+
+.task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.task-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 5px;
+  gap: 10px;
+}
+
+.task-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-bar div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--phase);
+}
+
+.export-card .row-actions {
+  justify-content: flex-start;
+}
+
+/* ------------------------------------------------------------ toast */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 40px);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  font-size: 13px;
+  z-index: 60;
+  animation: fade-in 0.2s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ focus & motion */
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 2px solid var(--phase);
   outline-offset: 2px;
+}
+
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  transition-duration: 0.01ms !important;
+  animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -466,5 +866,7 @@ input:focus-visible {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

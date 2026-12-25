@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Rama Northpoint Pomodoro",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "com.ramapomodoroapp.rama",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -15,10 +15,10 @@
       {
         "label": "main",
         "title": "Rama Northpoint Pomodoro",
-        "width": 440,
-        "height": 700,
-        "minWidth": 380,
-        "minHeight": 620,
+        "width": 480,
+        "height": 760,
+        "minWidth": 400,
+        "minHeight": 640,
         "resizable": true,
         "center": true,
         "decorations": true
@@ -33,7 +33,7 @@
     "targets": "all",
     "category": "Productivity",
     "shortDescription": "Rama Northpoint Pomodoro",
-    "longDescription": "A focused, elegant Pomodoro timer with work and break cycles, customizable durations and daily focus statistics.",
+    "longDescription": "A focused Pomodoro timer and focus studio with tasks, goals, background focus sounds, notifications, a tray icon and global shortcuts.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

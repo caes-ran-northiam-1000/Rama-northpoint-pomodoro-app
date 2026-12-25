@@ -1,28 +1,48 @@
-import { useCallback, useEffect, useState } from "react";
-import { api, onTick, onTransition, type FullState, type Phase, type Snapshot } from "./api";
-import { TimerRing } from "./components/TimerRing";
-import { SettingsPanel } from "./components/SettingsPanel";
-import { StatsPanel } from "./components/StatsPanel";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  api,
+  onTick,
+  onTransition,
+  type FullState,
+  type Preferences,
+  type Settings,
+  type Snapshot,
+} from "./api";
+import { ambient, type AmbientKind } from "./ambient";
 import { playChime } from "./sound";
+import { FocusOverlay } from "./components/FocusOverlay";
+import { TimerView } from "./views/TimerView";
+import { StatsView } from "./views/StatsView";
+import { SoundsView } from "./views/SoundsView";
+import { SettingsView } from "./views/SettingsView";
 
-type View = "timer" | "stats" | "settings";
+type View = "timer" | "stats" | "sounds" | "settings";
 
-const PHASE_LABEL: Record<Phase, string> = {
-  work: "Focus",
-  shortBreak: "Short break",
-  longBreak: "Long break",
-};
-
-const PHASE_HINT: Record<Phase, string> = {
-  work: "Deep work. One thing at a time.",
-  shortBreak: "Stretch, breathe, look away from the screen.",
-  longBreak: "Step away. You earned this.",
-};
+const VIEWS: Array<{ id: View; label: string }> = [
+  { id: "timer", label: "Timer" },
+  { id: "stats", label: "Stats" },
+  { id: "sounds", label: "Sounds" },
+  { id: "settings", label: "Settings" },
+];
 
 export default function App() {
   const [view, setView] = useState<View>("timer");
   const [data, setData] = useState<FullState | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // A ref mirrors the latest state so debounced saves never write stale values.
+  const dataRef = useRef<FullState | null>(null);
+  dataRef.current = data;
+  const noticeTimer = useRef<number | undefined>(undefined);
+
+  const flash = useCallback((message: string) => {
+    setNotice(message);
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 4500);
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -34,140 +54,206 @@ export default function App() {
 
   // Initial load, plus live updates pushed from the Rust ticker.
   useEffect(() => {
-    refresh();
-    const unlisteners: Array<() => void> = [];
+    void refresh();
     let disposed = false;
+    const unlisten: Array<() => void> = [];
+    const keep = (p: Promise<() => void>) =>
+      p.then((u) => (disposed ? u() : unlisten.push(u)));
 
-    onTick((snap: Snapshot) => {
-      setData((prev) => (prev ? { ...prev, timer: snap } : prev));
-    }).then((u) => (disposed ? u() : unlisteners.push(u)));
-
-    onTransition((t) => {
-      if (t.completedFocus) playChime();
-      refresh(); // pick up updated daily stats
-    }).then((u) => (disposed ? u() : unlisteners.push(u)));
+    void keep(onTick((snap: Snapshot) => setData((prev) => (prev ? { ...prev, timer: snap } : prev))));
+    void keep(
+      onTransition((t) => {
+        playChime();
+        setAnnouncement(
+          t.finished === "work" ? "Focus complete. Break time." : "Break over. Ready to focus.",
+        );
+        void refresh(); // pick up updated history and streaks
+      }),
+    );
 
     return () => {
       disposed = true;
-      unlisteners.forEach((u) => u());
+      unlisten.forEach((u) => u());
     };
   }, [refresh]);
 
-  // Space toggles start/pause unless the user is typing in a field.
+  // Background sound follows the timer: on while running, and during breaks only if enabled.
+  const timerStatus = data?.timer.status;
+  const timerPhase = data?.timer.phase;
+  const ambientSound = data?.prefs.ambientSound;
+  const ambientVolume = data?.prefs.ambientVolume;
+  const ambientDuringBreaks = data?.prefs.ambientDuringBreaks;
+  useEffect(() => {
+    if (timerStatus === undefined) return;
+    ambient.configure((ambientSound ?? "off") as AmbientKind, ambientVolume ?? 0.5);
+    const audible =
+      timerStatus === "running" && (timerPhase === "work" || Boolean(ambientDuringBreaks));
+    ambient.setActive(audible);
+  }, [timerStatus, timerPhase, ambientSound, ambientVolume, ambientDuringBreaks]);
+
+  // Theme and motion preferences are applied to the document root.
+  const theme = data?.prefs.theme;
+  const reducedMotion = data?.prefs.reducedMotion;
+  useEffect(() => {
+    if (!theme) return;
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.dataset.motion = reducedMotion ? "reduced" : "full";
+  }, [theme, reducedMotion]);
+
+  const patchTimer = (snap: Snapshot) =>
+    setData((prev) => (prev ? { ...prev, timer: snap } : prev));
+
+  const toggle = async () => {
+    const current = dataRef.current;
+    if (!current) return;
+    try {
+      patchTimer(current.timer.status === "running" ? await api.pause() : await api.start());
+    } catch (e) {
+      flash(String(e));
+    }
+  };
+
+  // Space toggles start/pause and Escape leaves focus mode, unless typing in a field.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
-      if (e.code === "Space" && view === "timer") {
+      if (e.key === "Escape" && focusMode) {
+        setFocusMode(false);
+        return;
+      }
+      const tag = (e.target as HTMLElement).tagName;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+      if (e.code === "Space" && (view === "timer" || focusMode)) {
         e.preventDefault();
-        toggle();
+        void toggle();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const setTimer = (snap: Snapshot) =>
-    setData((prev) => (prev ? { ...prev, timer: snap } : prev));
-
-  const toggle = async () => {
-    if (!data) return;
-    const snap = data.timer.status === "running" ? await api.pause() : await api.start();
-    setTimer(snap);
+  const reset = async () => {
+    try {
+      patchTimer(await api.reset());
+    } catch (e) {
+      flash(String(e));
+    }
   };
-
-  const reset = async () => setTimer(await api.reset());
 
   const skip = async () => {
-    await api.skip();
-    refresh();
+    try {
+      await api.skip();
+      await refresh();
+    } catch (e) {
+      flash(String(e));
+    }
   };
 
-  const saveSettings = async (settings: FullState["settings"]) => {
-    setData(await api.updateSettings(settings));
+  const setTask = (task: string) => {
+    setData((prev) => (prev ? { ...prev, task } : prev));
+    api.setTask(task).catch(() => undefined);
+  };
+
+  const saveAll = async (settings: Settings | null, prefs: Partial<Preferences> | null): Promise<boolean> => {
+    const current = dataRef.current;
+    if (!current) return false;
+    try {
+      const next = await api.updateSettings(settings ?? current.settings, {
+        ...current.prefs,
+        ...(prefs ?? {}),
+      });
+      setData(next);
+      flash("Saved");
+      return true;
+    } catch (e) {
+      flash(String(e));
+      return false;
+    }
+  };
+
+  const exportData = async (format: "csv" | "json") => {
+    try {
+      const path = await api.exportData(format);
+      flash(`Exported to ${path}`);
+    } catch (e) {
+      flash(String(e));
+    }
   };
 
   if (error) {
-    return <div className="screen center"><p className="error">Could not reach the timer: {error}</p></div>;
+    return (
+      <div className="screen center">
+        <p className="error">Could not reach the timer: {error}</p>
+      </div>
+    );
   }
   if (!data) {
-    return <div className="screen center"><p className="muted">Loading…</p></div>;
+    return (
+      <div className="screen center">
+        <p className="muted">Loading…</p>
+      </div>
+    );
   }
 
-  const { timer } = data;
-  const running = timer.status === "running";
-  const elapsed = timer.totalSecs - timer.remainingSecs;
-  const progress = timer.totalSecs > 0 ? elapsed / timer.totalSecs : 0;
-  const mm = String(Math.floor(timer.remainingSecs / 60)).padStart(2, "0");
-  const ss = String(timer.remainingSecs % 60).padStart(2, "0");
-
   return (
-    <div className={`screen phase-${timer.phase}`}>
+    <div className={`screen phase-${data.timer.phase}`}>
+      <div className="sr-only" role="status" aria-live="assertive">
+        {announcement}
+      </div>
+
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden />
           <span>Rama Northpoint</span>
         </div>
-        <nav className="tabs" role="tablist">
-          {(["timer", "stats", "settings"] as View[]).map((v) => (
+        <nav className="tabs" role="tablist" aria-label="Sections">
+          {VIEWS.map((v) => (
             <button
-              key={v}
+              key={v.id}
               role="tab"
-              aria-selected={view === v}
-              className={view === v ? "tab active" : "tab"}
-              onClick={() => setView(v)}
+              aria-selected={view === v.id}
+              className={view === v.id ? "tab active" : "tab"}
+              onClick={() => setView(v.id)}
             >
-              {v[0].toUpperCase() + v.slice(1)}
+              {v.label}
             </button>
           ))}
         </nav>
       </header>
 
       {view === "timer" && (
-        <main className="panel timer-panel">
-          <div className="phase-label">{PHASE_LABEL[timer.phase]}</div>
-
-          <TimerRing progress={progress}>
-            <div className="time" aria-live="off">{mm}:{ss}</div>
-            <div className="status">
-              {timer.status === "idle" ? "Ready" : timer.status === "running" ? "In progress" : "Paused"}
-            </div>
-          </TimerRing>
-
-          <p className="hint">{PHASE_HINT[timer.phase]}</p>
-
-          <div className="controls">
-            <button className="btn ghost" onClick={reset} title="Reset this phase">
-              Reset
-            </button>
-            <button className="btn primary big" onClick={toggle}>
-              {running ? "Pause" : timer.status === "paused" ? "Resume" : "Start"}
-            </button>
-            <button className="btn ghost" onClick={skip} title="Skip to the next phase">
-              Skip
-            </button>
-          </div>
-
-          <div className="sessions" aria-label="Sessions in this set">
-            {Array.from({ length: timer.interval }).map((_, i) => (
-              <span
-                key={i}
-                className={`dot ${i < timer.completedInSet ? "done" : ""}`}
-                title={`Focus session ${i + 1} of ${timer.interval}`}
-              />
-            ))}
-          </div>
-          <p className="small muted">
-            {data.today.sessions} focus {data.today.sessions === 1 ? "session" : "sessions"} today · press Space to start or pause
-          </p>
-        </main>
+        <TimerView
+          data={data}
+          onToggle={toggle}
+          onReset={reset}
+          onSkip={skip}
+          onTask={setTask}
+          onFocusMode={() => setFocusMode(true)}
+        />
+      )}
+      {view === "stats" && <StatsView data={data} onExport={exportData} />}
+      {view === "sounds" && (
+        <SoundsView prefs={data.prefs} onSave={(patch) => saveAll(null, patch)} />
+      )}
+      {view === "settings" && (
+        <SettingsView settings={data.settings} prefs={data.prefs} onSave={saveAll} />
       )}
 
-      {view === "stats" && <StatsPanel today={data.today} week={data.week} />}
+      {focusMode && (
+        <FocusOverlay
+          timer={data.timer}
+          task={data.task}
+          onToggle={toggle}
+          onExit={() => setFocusMode(false)}
+        />
+      )}
 
-      {view === "settings" && (
-        <SettingsPanel settings={data.settings} onSave={saveSettings} />
+      {notice && (
+        <div className="toast" role="status">
+          {notice}
+        </div>
       )}
     </div>
   );
 }
+

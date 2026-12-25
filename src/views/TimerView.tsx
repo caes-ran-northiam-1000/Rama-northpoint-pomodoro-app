@@ -1,0 +1,108 @@
+import { useEffect, useState } from "react";
+import type { FullState, Phase } from "../api";
+import { TimerRing } from "../components/TimerRing";
+
+const PHASE_LABEL: Record<Phase, string> = {
+  work: "Focus",
+  shortBreak: "Short break",
+  longBreak: "Long break",
+};
+
+const PHASE_HINT: Record<Phase, string> = {
+  work: "Deep work. One thing at a time.",
+  shortBreak: "Stretch, breathe, look away from the screen.",
+  longBreak: "Step away. You earned this.",
+};
+
+interface Props {
+  data: FullState;
+  onToggle: () => void;
+  onReset: () => void;
+  onSkip: () => void;
+  onTask: (task: string) => void;
+  onFocusMode: () => void;
+}
+
+export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode }: Props) {
+  const { timer, prefs, today } = data;
+  const [task, setTaskDraft] = useState(data.task);
+  useEffect(() => setTaskDraft(data.task), [data.task]);
+
+  const running = timer.status === "running";
+  const elapsed = timer.totalSecs - timer.remainingSecs;
+  const progress = timer.totalSecs > 0 ? elapsed / timer.totalSecs : 0;
+  const mm = String(Math.floor(timer.remainingSecs / 60)).padStart(2, "0");
+  const ss = String(timer.remainingSecs % 60).padStart(2, "0");
+  const goalPct = Math.min(100, (today.sessions / prefs.dailyGoal) * 100);
+
+  return (
+    <main className="panel timer-panel">
+      <input
+        className="task-input"
+        type="text"
+        value={task}
+        maxLength={120}
+        placeholder="What are you working on?"
+        aria-label="Current task"
+        onChange={(e) => {
+          setTaskDraft(e.target.value);
+          onTask(e.target.value);
+        }}
+      />
+
+      <div className="phase-label">{PHASE_LABEL[timer.phase]}</div>
+
+      <TimerRing progress={progress}>
+        <div className="time">
+          {mm}:{ss}
+        </div>
+        <div className="status">
+          {timer.status === "idle" ? "Ready" : running ? "In progress" : "Paused"}
+        </div>
+      </TimerRing>
+
+      <p className="hint">{PHASE_HINT[timer.phase]}</p>
+
+      <div className="controls">
+        <button className="btn ghost" onClick={onReset} title="Reset this phase">
+          Reset
+        </button>
+        <button className="btn primary big" onClick={onToggle}>
+          {running ? "Pause" : timer.status === "paused" ? "Resume" : "Start"}
+        </button>
+        <button className="btn ghost" onClick={onSkip} title="Skip to the next phase">
+          Skip
+        </button>
+      </div>
+
+      <div className="sessions" aria-label="Sessions in this set">
+        {Array.from({ length: timer.interval }).map((_, i) => (
+          <span
+            key={i}
+            className={`dot ${i < timer.completedInSet ? "done" : ""}`}
+            title={`Focus session ${i + 1} of ${timer.interval}`}
+          />
+        ))}
+      </div>
+
+      <div className="goal">
+        <div className="goal-head">
+          <span>Today’s goal</span>
+          <span className="tabular">
+            {today.sessions} / {prefs.dailyGoal} sessions
+          </span>
+        </div>
+        <div className="goal-track" role="progressbar" aria-valuemin={0} aria-valuemax={prefs.dailyGoal} aria-valuenow={today.sessions}>
+          <div className="goal-fill" style={{ width: `${goalPct}%` }} />
+        </div>
+      </div>
+
+      <div className="row-actions">
+        <button className="btn ghost" onClick={onFocusMode}>
+          Enter focus mode
+        </button>
+        <span className="small muted">Space starts or pauses</span>
+      </div>
+    </main>
+  );
+}

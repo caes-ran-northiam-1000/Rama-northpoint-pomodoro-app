@@ -15,6 +15,19 @@ export interface Settings {
   autoStartWork: boolean;
 }
 
+export interface Preferences {
+  notificationsEnabled: boolean;
+  minimizeToTray: boolean;
+  quietFocus: boolean;
+  globalShortcut: string;
+  dailyGoal: number;
+  theme: "night" | "light" | "contrast";
+  reducedMotion: boolean;
+  ambientSound: "off" | "rain" | "forest" | "pad";
+  ambientVolume: number;
+  ambientDuringBreaks: boolean;
+}
+
 export interface Snapshot {
   phase: Phase;
   status: Status;
@@ -30,11 +43,21 @@ export interface DayStat {
   sessions: number;
 }
 
+export interface TaskTotal {
+  task: string;
+  minutes: number;
+}
+
 export interface FullState {
   timer: Snapshot;
   settings: Settings;
+  prefs: Preferences;
+  task: string;
   today: DayStat;
   week: DayStat[];
+  heatmap: DayStat[];
+  streak: number;
+  taskTotals: TaskTotal[];
 }
 
 export interface Transition {
@@ -51,8 +74,10 @@ export const api = {
   pause: () => invoke<Snapshot>("pause_timer"),
   reset: () => invoke<Snapshot>("reset_timer"),
   skip: () => invoke<Transition>("skip_phase"),
-  updateSettings: (settings: Settings) =>
-    invoke<FullState>("update_settings", { settings }),
+  setTask: (task: string) => invoke<void>("set_task", { task }),
+  updateSettings: (settings: Settings, prefs: Preferences) =>
+    invoke<FullState>("update_settings", { settings, prefs }),
+  exportData: (format: "csv" | "json") => invoke<string>("export_data", { format }),
 };
 
 export const onTick = (cb: (snap: Snapshot) => void): Promise<UnlistenFn> =>
