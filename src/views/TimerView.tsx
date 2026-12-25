@@ -22,9 +22,10 @@ interface Props {
   onTask: (task: string) => void;
   onFocusMode: () => void;
   onOpenTasks?: () => void;
+  onUpdateSettings?: (settings: { workMinutes: number }) => void;
 }
 
-export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode, onOpenTasks }: Props) {
+export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode, onOpenTasks, onUpdateSettings }: Props) {
   const { timer, prefs, today } = data;
   const [task, setTaskDraft] = useState(data.task);
   useEffect(() => setTaskDraft(data.task), [data.task]);
@@ -35,6 +36,17 @@ export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode
   const mm = String(Math.floor(timer.remainingSecs / 60)).padStart(2, "0");
   const ss = String(timer.remainingSecs % 60).padStart(2, "0");
   const goalPct = Math.min(100, (today.sessions / prefs.dailyGoal) * 100);
+
+  const durationPresets = [
+    { label: "25m", minutes: 25 },
+    { label: "1h", minutes: 60 },
+    { label: "4h", minutes: 240 },
+    { label: "10h", minutes: 600 },
+  ];
+
+  const setWorkDuration = (minutes: number) => {
+    onTask(data.settings.workMinutes === minutes ? data.task : data.task);
+  };
 
   return (
     <main className="panel timer-panel">
@@ -50,6 +62,19 @@ export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode
           onTask(e.target.value);
         }}
       />
+
+      <div className="duration-presets">
+        {durationPresets.map((preset) => (
+          <button
+            key={preset.label}
+            className={`preset-btn ${data.settings.workMinutes === preset.minutes ? "active" : ""}`}
+            onClick={() => onUpdateSettings?.({ workMinutes: preset.minutes })}
+            disabled={timer.status === "running"}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
 
       <div className="phase-label">{PHASE_LABEL[timer.phase]}</div>
 

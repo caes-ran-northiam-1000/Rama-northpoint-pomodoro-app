@@ -158,6 +158,16 @@ export default function App() {
     api.setTask(task).catch(() => undefined);
   };
 
+  const updateWorkDuration = async (settings: { workMinutes: number }) => {
+    if (!data) return;
+    try {
+      const updated = await api.updateSettings({ ...data.settings, ...settings }, data.prefs);
+      setData(updated);
+    } catch (e) {
+      flash(String(e));
+    }
+  };
+
   const saveAll = async (settings: Settings | null, prefs: Partial<Preferences> | null): Promise<boolean> => {
     const current = dataRef.current;
     if (!current) return false;
@@ -234,6 +244,7 @@ export default function App() {
           onTask={setTask}
           onFocusMode={() => setFocusMode(true)}
           onOpenTasks={() => setView("tasks")}
+          onUpdateSettings={updateWorkDuration}
         />
       )}
       {view === "tasks" && (

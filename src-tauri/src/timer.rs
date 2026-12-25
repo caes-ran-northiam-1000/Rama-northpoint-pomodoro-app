@@ -47,7 +47,7 @@ impl Default for Settings {
 impl Settings {
     /// Clamp every field into a sane range so bad input can never break the timer.
     pub fn sanitized(mut self) -> Self {
-        self.work_minutes = self.work_minutes.clamp(1, 180);
+        self.work_minutes = self.work_minutes.clamp(1, 600);
         self.short_break_minutes = self.short_break_minutes.clamp(1, 60);
         self.long_break_minutes = self.long_break_minutes.clamp(1, 120);
         self.long_break_interval = self.long_break_interval.clamp(1, 12);

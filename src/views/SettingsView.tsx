@@ -8,7 +8,7 @@ interface Props {
 }
 
 const LIMITS = {
-  workMinutes: [1, 180],
+  workMinutes: [1, 600],
   shortBreakMinutes: [1, 60],
   longBreakMinutes: [1, 120],
   longBreakInterval: [1, 12],
