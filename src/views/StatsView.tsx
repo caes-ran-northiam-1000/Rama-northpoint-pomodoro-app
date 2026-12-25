@@ -3,7 +3,6 @@ import type { DayStat, FullState } from "../api";
 
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const MONTH_DAY = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
-const MONTH_NAME = new Intl.DateTimeFormat(undefined, { month: "long" });
 
 function formatMinutes(total: number): string {
   if (total < 60) return `${total}m`;

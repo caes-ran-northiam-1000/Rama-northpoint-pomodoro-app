@@ -55,12 +55,6 @@ export function TimerView({ data, onToggle, onReset, onSkip, onTask, onFocusMode
     { label: "10h", minutes: 600 },
   ];
 
-  const setWorkDuration = (minutes: number) => {
-    if (data.settings.workMinutes !== minutes) {
-      onUpdateSettings?.({ workMinutes: minutes });
-    }
-  };
-
   return (
     <main className="panel timer-panel">
       <input
